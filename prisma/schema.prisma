@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DietGoalType {
+  MAINTENANCE
+  WEIGHT_LOSS
+  WEIGHT_GAIN
+  CUSTOM
+}
+
+enum ProductSource {
+  OPEN_FOOD_FACTS
+  MANUAL
+}
+
+model User {
+  id               String                @id @default(cuid())
+  email            String?               @unique
+  passwordHash     String?
+  name             String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  profile          UserProfile?
+  dietGoals        DietGoal[]
+  foodLogs         FoodLogEntry[]
+  productOverrides UserProductOverride[]
+}
+
+model UserProfile {
+  id               String       @id @default(cuid())
+  userId           String       @unique
+  age              Int?
+  sex              String?
+  heightCm         Float?
+  weightKg         Float?
+  activityLevel    String?
+  selectedGoalType DietGoalType @default(MAINTENANCE)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DietGoal {
+  id           String       @id @default(cuid())
+  userId       String
+  type         DietGoalType
+  caloriesKcal Float
+  proteinG     Float
+  carbsG       Float
+  fatG         Float
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+}
+
+model Product {
+  id             String         @id @default(cuid())
+  barcode        String         @unique
+  barcodeFormat  String?
+  name           String
+  brand          String?
+  imageUrl       String?
+  servingSize    String?
+  servingGrams   Float?
+  nutritionBasis String?
+  caloriesKcal   Float?
+  proteinG       Float?
+  carbsG         Float?
+  fatG           Float?
+  source         ProductSource  @default(OPEN_FOOD_FACTS)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  foodLogs       FoodLogEntry[]
+  userOverrides  UserProductOverride[]
+}
+
+model UserProductOverride {
+  id             String        @id @default(cuid())
+  userId         String
+  productId      String?
+  barcode        String
+  barcodeFormat  String?
+  name           String
+  brand          String?
+  imageUrl       String?
+  servingSize    String?
+  servingGrams   Float?
+  nutritionBasis String?
+  caloriesKcal   Float
+  proteinG       Float
+  carbsG         Float
+  fatG           Float
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product        Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, barcode])
+  @@index([barcode])
+  @@index([productId])
+}
+
+model FoodLogEntry {
+  id              String   @id @default(cuid())
+  userId          String
+  productId       String
+  consumedAt      DateTime @default(now())
+  servingQuantity Float
+  productName     String?
+  productBrand    String?
+  productImageUrl String?
+  servingSize     String?
+  caloriesKcal    Float
+  proteinG        Float
+  carbsG          Float
+  fatG            Float
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([userId, consumedAt])
+  @@index([productId])
+}
