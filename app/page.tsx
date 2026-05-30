@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, Barcode, ChartNoAxesColumnIncreasing, Utensils } from "lucide-react";
 import { buttonClassName } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getCurrentUserId } from "@/lib/current-user";
 
 const benefits = [
   {
@@ -21,7 +23,13 @@ const benefits = [
   },
 ];
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  // Redirect authenticated users directly to the mobile-first experience
+  const userId = await getCurrentUserId();
+  if (userId) {
+    redirect("/mobile");
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-16">
       <section className="grid min-h-[calc(100vh-9rem)] items-center gap-10 lg:grid-cols-[1fr_0.85fr]">
